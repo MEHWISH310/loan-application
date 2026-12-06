@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: loan-application-service
+server:
+  port: 8080
+loan:
+  max-amount: 500000
+  min-credit-score: 650
+  interest-rate: 0.105
