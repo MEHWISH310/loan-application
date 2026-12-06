@@ -1,4 +1,4 @@
-package com.loanapp.loanapplication.eligibility;
+package com.loanapp.loanapplication.score;
 
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;

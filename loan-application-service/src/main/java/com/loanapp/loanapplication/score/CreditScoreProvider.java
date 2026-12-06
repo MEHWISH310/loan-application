@@ -1,4 +1,4 @@
-package com.loanapp.loanapplication.eligibility;
+package com.loanapp.loanapplication.score;
 
 public interface CreditScoreProvider {
 

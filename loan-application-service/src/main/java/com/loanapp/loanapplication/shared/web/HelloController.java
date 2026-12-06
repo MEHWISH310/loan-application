@@ -1,4 +1,4 @@
-package com.loanapp.loanapplication;
+package com.loanapp.loanapplication.shared.web;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
