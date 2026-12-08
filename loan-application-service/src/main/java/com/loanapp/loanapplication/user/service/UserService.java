@@ -1,5 +1,6 @@
 package com.loanapp.loanapplication.user.service;
 
+import com.loanapp.loanapplication.shared.aop.LogExecutionTime;
 import com.loanapp.loanapplication.user.dto.CreateUserRequest;
 import com.loanapp.loanapplication.user.dto.UserResponse;
 import com.loanapp.loanapplication.user.exception.DuplicateEmailException;
@@ -21,6 +22,7 @@ public class UserService {
         this.userRepository = userRepository;
     }
 
+    @LogExecutionTime
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
