@@ -1,11 +1,15 @@
 package com.loanapp.loanapplication.loan;
 
+import com.loanapp.loanapplication.user.api.UserDirectory;
+import com.loanapp.loanapplication.user.api.UserServiceUnavailableException;
+import com.loanapp.loanapplication.user.api.UserSummary;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -13,6 +17,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.math.BigDecimal;
+import java.util.Optional;
+
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -27,6 +35,9 @@ class LoanApiIntegrationTest {
     @Autowired
     private WebApplicationContext webApplicationContext;
 
+    @MockitoBean
+    private UserDirectory userDirectory;
+
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -34,17 +45,9 @@ class LoanApiIntegrationTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
     }
 
-    private Long createUser(String fullName, String email, String monthlyIncome) throws Exception {
-        String body = """
-                {"fullName":"%s","email":"%s","monthlyIncome":%s,"city":"Jaipur","state":"Rajasthan","pincode":"302001"}
-                """.formatted(fullName, email, monthlyIncome);
-        MvcResult result = mockMvc.perform(post("/api/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isCreated())
-                .andReturn();
-        String location = result.getResponse().getHeader("Location");
-        return Long.valueOf(location.substring(location.lastIndexOf('/') + 1));
+    private void applicantExists(Long id, String fullName, String monthlyIncome) {
+        when(userDirectory.findSummaryById(id))
+                .thenReturn(Optional.of(new UserSummary(id, fullName, new BigDecimal(monthlyIncome))));
     }
 
     private ResultActions applyForLoan(Long userId, String amount, int tenureMonths) throws Exception {
@@ -58,22 +61,22 @@ class LoanApiIntegrationTest {
 
     @Test
     void approvesApplicantWhoMeetsEveryRule() throws Exception {
-        Long userId = createUser("Priya Nair", "priya.loan@example.com", "72000");
+        applicantExists(1L, "Priya Nair", "72000");
 
-        applyForLoan(userId, "200000", 24)
+        applyForLoan(1L, "200000", 24)
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.status").value("APPROVED"))
                 .andExpect(jsonPath("$.monthlyInstallment").value(9275.21))
                 .andExpect(jsonPath("$.decisionReason").value("All approval criteria met"))
-                .andExpect(jsonPath("$.applicantUserId").value(userId));
+                .andExpect(jsonPath("$.applicantUserId").value(1));
     }
 
     @Test
     void rejectsApplicantWithLowCreditScoreButStillRecordsTheApplication() throws Exception {
-        Long userId = createUser("Raj", "raj.loan@example.com", "72000");
+        applicantExists(1L, "Raj", "72000");
 
-        applyForLoan(userId, "100000", 24)
+        applyForLoan(1L, "100000", 24)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("REJECTED"))
                 .andExpect(jsonPath("$.decisionReason").value("Credit score 630 is below the minimum of 650"));
@@ -81,9 +84,9 @@ class LoanApiIntegrationTest {
 
     @Test
     void rejectsWhenInstallmentIsTooHighForTheIncome() throws Exception {
-        Long userId = createUser("Priya Nair", "priya.emi@example.com", "72000");
+        applicantExists(1L, "Priya Nair", "72000");
 
-        applyForLoan(userId, "450000", 12)
+        applyForLoan(1L, "450000", 12)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("REJECTED"))
                 .andExpect(jsonPath("$.decisionReason")
@@ -92,9 +95,9 @@ class LoanApiIntegrationTest {
 
     @Test
     void rejectsWhenAmountIsAboveTheMaximum() throws Exception {
-        Long userId = createUser("Priya Nair", "priya.max@example.com", "72000");
+        applicantExists(1L, "Priya Nair", "72000");
 
-        applyForLoan(userId, "600000", 24)
+        applyForLoan(1L, "600000", 24)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("REJECTED"))
                 .andExpect(jsonPath("$.decisionReason")
@@ -103,8 +106,8 @@ class LoanApiIntegrationTest {
 
     @Test
     void savedApplicationCanBeReadBackById() throws Exception {
-        Long userId = createUser("Priya Nair", "priya.get@example.com", "72000");
-        MvcResult created = applyForLoan(userId, "200000", 24)
+        applicantExists(1L, "Priya Nair", "72000");
+        MvcResult created = applyForLoan(1L, "200000", 24)
                 .andExpect(status().isCreated())
                 .andReturn();
         String location = created.getResponse().getHeader("Location");
@@ -112,7 +115,7 @@ class LoanApiIntegrationTest {
         mockMvc.perform(get(location))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"))
-                .andExpect(jsonPath("$.applicantUserId").value(userId))
+                .andExpect(jsonPath("$.applicantUserId").value(1))
                 .andExpect(jsonPath("$.tenureMonths").value(24));
     }
 
@@ -121,6 +124,16 @@ class LoanApiIntegrationTest {
         applyForLoan(999999L, "100000", 24)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Applicant not found with user id: 999999"));
+    }
+
+    @Test
+    void userServiceOutageReturns503() throws Exception {
+        when(userDirectory.findSummaryById(1L))
+                .thenThrow(new UserServiceUnavailableException("user-service call failed"));
+
+        applyForLoan(1L, "100000", 24)
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail").value("User service is currently unavailable, please retry later"));
     }
 
     @Test

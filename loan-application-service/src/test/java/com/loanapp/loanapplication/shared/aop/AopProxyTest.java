@@ -1,6 +1,6 @@
 package com.loanapp.loanapplication.shared.aop;
 
-import com.loanapp.loanapplication.user.service.UserService;
+import com.loanapp.loanapplication.loan.service.LoanApplicationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,15 +14,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AopProxyTest {
 
     @Autowired
-    private UserService userService;
+    private LoanApplicationService loanApplicationService;
 
     @Test
-    void userServiceIsWrappedInAProxy() {
-        assertThat(AopUtils.isAopProxy(userService)).isTrue();
+    void loanApplicationServiceIsWrappedInAProxy() {
+        assertThat(AopUtils.isAopProxy(loanApplicationService)).isTrue();
     }
 
     @Test
-    void userServiceProxyIsCglibBecauseItHasNoInterface() {
-        assertThat(AopUtils.isCglibProxy(userService)).isTrue();
+    void loanApplicationServiceProxyIsCglibBecauseItHasNoInterface() {
+        assertThat(AopUtils.isCglibProxy(loanApplicationService)).isTrue();
     }
 }

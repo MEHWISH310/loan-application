@@ -22,9 +22,14 @@ class ModuleBoundaryTest {
     @Test
     void loanUsesUserOnlyThroughItsPublicApi() {
         noClasses().that().resideInAPackage("..loan..")
-                .should().dependOnClassesThat().resideInAnyPackage(
-                        "..user.controller..", "..user.service..", "..user.repository..",
-                        "..user.model..", "..user.dto..", "..user.exception..")
+                .should().dependOnClassesThat().resideInAnyPackage("..user.client..")
+                .check(appClasses);
+    }
+
+    @Test
+    void userApiDoesNotKnowItsAdapterOrLoan() {
+        noClasses().that().resideInAPackage("..user.api..")
+                .should().dependOnClassesThat().resideInAnyPackage("..user.client..", "..loan..")
                 .check(appClasses);
     }
 
